@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1096103521012",
+    "project_id": "socialmediapp-c2507",
+    "storage_bucket": "socialmediapp-c2507.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1096103521012:android:392fe7670f5aa8e0d7cca1",
+        "android_client_info": {
+          "package_name": "com.example.social_feed"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB9H-9nVOoE82meh1EyjK4tHaUVq7as3Fc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,93 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isChatParticipant(chatId) {
+      return signedIn() &&
+        (chatId.matches('^' + request.auth.uid + '_.+') ||
+         chatId.matches('.+_' + request.auth.uid + '$'));
+    }
+
+    function postLikeOnlyUpdate() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likesCount']);
+    }
+
+    match /users/{userId} {
+      allow read: if signedIn();
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
+      allow delete: if isOwner(userId);
+    }
+
+    match /posts/{postId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.auth.uid == request.resource.data.authorId;
+      allow update: if signedIn() && (
+        request.auth.uid == resource.data.authorId
+        || postLikeOnlyUpdate()
+      );
+      allow delete: if signedIn() && request.auth.uid == resource.data.authorId;
+    }
+
+    match /stories/{storyId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.auth.uid == request.resource.data.authorId;
+      allow update, delete: if signedIn()
+        && request.auth.uid == resource.data.authorId;
+    }
+
+    match /likes/{likeId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.auth.uid == request.resource.data.userId
+        && request.resource.data.keys().hasAll(['postId', 'userId']);
+      allow delete: if signedIn() && request.auth.uid == resource.data.userId;
+      allow update: if false;
+    }
+
+    match /saved/{savedId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.auth.uid == request.resource.data.userId
+        && request.resource.data.keys().hasAll(['userId', 'postId']);
+      allow delete: if signedIn() && request.auth.uid == resource.data.userId;
+      allow update: if false;
+    }
+
+    match /follows/{followId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.auth.uid == request.resource.data.followerId
+        && request.resource.data.keys().hasAll(['followerId', 'followingId']);
+      allow delete: if signedIn() && request.auth.uid == resource.data.followerId;
+      allow update: if false;
+    }
+
+    match /chats/{chatId}/messages/{messageId} {
+      allow read: if isChatParticipant(chatId);
+      allow create: if signedIn()
+        && request.auth.uid == request.resource.data.fromUserId
+        && request.resource.data.keys().hasAll(['type', 'fromUserId', 'toUserId'])
+        && (
+          (request.resource.data.type == 'text' && request.resource.data.keys().hasAll(['text']))
+          || (request.resource.data.type == 'post' && request.resource.data.keys().hasAll(['postId']))
+        );
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
